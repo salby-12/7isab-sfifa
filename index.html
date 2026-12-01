@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>حساب السفيفة</title>
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="description" content="حسابات السفيفة والخياطة، مع حفظ البيانات على الهاتف." />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: 'Cairo', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      background-color: #0b1120;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    /* تأثيرات حركية ناعمة */
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(10px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35); }
+      50% { box-shadow: 0 0 22px 4px rgba(16, 185, 129, 0.2); }
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .animate-pop {
+      animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .glow-card {
+      animation: pulseGlow 3s infinite;
+    }
+
+    .btn-press {
+      transition: transform 0.12s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .btn-press:active {
+      transform: scale(0.95);
+    }
+
+    /* إخفاء أسهم الأرقام الافتراضية */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+      user-select: text;
+    }
+    input[type="text"] {
+      user-select: text;
+    }
+
+    /* شريط تمرير أنيق */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24">
+
+  <!-- خلفية جمالية خفيفة -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+    <div class="absolute -top-24 -right-24 w-72 h-72 bg-emerald-500/10 rounded-full blur-3xl"></div>
+    <div class="absolute top-1/3 -left-24 w-72 h-72 bg-sky-500/10 rounded-full blur-3xl"></div>
+  </div>
+
+  <!-- الحاوية الرئيسية -->
+  <div class="relative z-10 max-w-lg mx-auto px-4 pt-4 space-y-5">
+
+    <!-- 1. رأس الصفحة: المجموع الكلي بشكل كبير وواضح -->
+    <header class="bg-gradient-to-br from-slate-800/90 to-slate-900/95 border border-slate-700/80 rounded-3xl p-5 shadow-2xl glow-card">
+      <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center gap-2.5">
+          <span class="text-3xl">🧵</span>
+          <div>
+            <h1 class="text-lg font-extrabold text-white leading-tight">حساب الخدمة</h1>
+            <p class="text-xs text-slate-400">كلشي مسجل أوتوماتيك</p>
+          </div>
+        </div>
+        <button id="openSettingsBtn" class="btn-press bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 px-3.5 py-2 rounded-2xl text-xs font-bold flex items-center gap-1.5">
+          <span>⚙️</span>
+          <span>الأثمنة</span>
+        </button>
+      </div>
+
+      <div class="mt-3 bg-emerald-950/60 border border-emerald-500/40 rounded-2xl p-4 text-center">
+        <div class="text-xs font-bold text-emerald-300 mb-1">المجموع اللي عندك دابا</div>
+        <div id="grandTotalDh" class="text-4xl font-black text-white tracking-tight">0.00 <span class="text-lg font-bold text-emerald-400">درهم</span></div>
+        <div id="grandTotalFr" class="text-sm font-bold text-emerald-300/80 mt-1">0 فرنك</div>
+      </div>
+    </header>
+
+    <!-- 2. أزرار اختيار النوع (بلا قوائم معقدة - غير لمسة واحدة) -->
+    <section class="space-y-2.5">
+      <div class="flex items-center justify-between px-1">
+        <h2 class="text-sm font-extrabold text-slate-300">1. اختار نوع الخدمة:</h2>
+        <span id="selectedBadge" class="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">جاكار</span>
+      </div>
+
+      <div id="categoryGrid" class="grid grid-cols-3 gap-2.5">
+        <!-- البطاقات كتعمّر أوتوماتيك -->
+      </div>
+    </section>
+
+    <!-- 3. إدخال الكمية بسهولة (أزرار سريعة + كتابة) -->
+    <section class="bg-slate-800/80 border border-slate-700/80 rounded-3xl p-4 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-extrabold text-slate-300">2. شحال خدمتي؟ (<span id="unitText" class="text-sky-400">متر</span>)</h2>
+        <div class="text-xs text-slate-400 bg-slate-900 px-2.5 py-1 rounded-xl border border-slate-700">
+          الثمن: <strong id="unitPriceDisplay" class="text-amber-400">0.50</strong> درهم
+        </div>
+      </div>
+
+      <!-- أزرار زيادة سريعة للكمية -->
+      <div class="grid grid-cols-4 gap-2">
+        <button type="button" onclick="addQuickQty(10)" class="btn-press bg-slate-900 hover:bg-slate-700 border border-slate-700 text-sky-300 font-extrabold py-2.5 rounded-2xl text-sm">+10</button>
+        <button type="button" onclick="addQuickQty(50)" class="btn-press bg-slate-900 hover:bg-slate-700 border border-slate-700 text-sky-300 font-extrabold py-2.5 rounded-2xl text-sm">+50</button>
+        <button type="button" onclick="addQuickQty(100)" class="btn-press bg-slate-900 hover:bg-slate-700 border border-slate-700 text-sky-300 font-extrabold py-2.5 rounded-2xl text-sm">+100</button>
+        <button type="button" onclick="clearQty()" class="btn-press bg-rose-950/60 hover:bg-rose-900/60 border border-rose-500/30 text-rose-300 font-bold py-2.5 rounded-2xl text-xs">مسح</button>
+      </div>
+
+      <!-- خانة العدد الكبيرة -->
+      <div class="relative">
+        <input
+          type="number"
+          id="qtyInput"
+          inputmode="decimal"
+          step="0.01"
+          min="0"
+          placeholder="0"
+          class="w-full bg-slate-950 border-2 border-slate-700 focus:border-emerald-500 rounded-2xl py-4 px-4 text-center text-3xl font-black text-white outline-none transition-colors"
+        />
+        <span id="inputUnitBadge" class="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400 bg-slate-800 px-3 py-1 rounded-xl">متر</span>
+      </div>
+
+      <!-- ملاحظة اختيارية صغيرة -->
+      <input
+        type="text"
+        id="noteInput"
+        placeholder="ملاحظة (مثلاً: طلبية 300م - اختياري)"
+        class="w-full bg-slate-900/90 border border-slate-700 focus:border-sky-500 rounded-2xl py-3 px-4 text-sm text-white placeholder-slate-500 outline-none"
+      />
+
+      <!-- معاينة الحساب المباشر + زر الحفظ الكبير -->
+      <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between">
+        <div>
+          <div class="text-xs text-slate-400">حساب هاد الخدمة:</div>
+          <div id="liveMoney" class="text-xl font-black text-emerald-400">0.00 درهم</div>
+          <div id="liveFranc" class="text-xs text-slate-400">0 فرنك</div>
+        </div>
+
+        <button
+          id="saveBtn"
+          type="button"
+          class="btn-press bg-gradient-to-l from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-base px-6 py-4 rounded-2xl shadow-lg shadow-emerald-500/20 flex items-center gap-2"
+        >
+          <span>✅</span>
+          <span>سجّل</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 4. ملخص كل نوع بوحدو (بحال خانات الجدول) -->
+    <section class="space-y-2.5">
+      <h2 class="text-sm font-extrabold text-slate-300 px-1">📊 ملخص كل خانة:</h2>
+      <div id="summaryList" class="grid grid-cols-2 gap-2.5">
+        <!-- بطاقات الملخص -->
+      </div>
+    </section>
+
+    <!-- 5. آخر العمليات المسجلة -->
+    <section class="bg-slate-800/70 border border-slate-700/80 rounded-3xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-extrabold text-slate-300">🕒 آخر العمليات</h2>
+        <button id="askClearAllBtn" class="btn-press text-xs font-bold text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 px-3 py-1.5 rounded-xl">
+          تصفير الحساب
+        </button>
+      </div>
+
+      <div id="historyList" class="space-y-2.5">
+        <!-- لائحة العمليات -->
+      </div>
+    </section>
+  </div>
+
+  <!-- إشعار عائم (Toast) بدل alert -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform translate-y-4">
+    <div id="toastMsg" class="bg-emerald-500 text-slate-950 font-extrabold text-sm px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-2">
+      <span>✅</span>
+      <span>تم التسجيل بنجاح!</span>
+    </div>
+  </div>
+
+  <!-- نافذة التأكيد المخصصة (بدل confirm) -->
+  <div id="confirmModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl p-6 max-w-sm w-full text-center space-y-4 animate-pop">
+      <div class="text-4xl">⚠️</div>
+      <h3 id="confirmTitle" class="text-lg font-black text-white">تأكيد العملية</h3>
+      <p id="confirmDesc" class="text-sm text-slate-300">واش متأكد؟</p>
+      <div class="grid grid-cols-2 gap-3 pt-2">
+        <button id="confirmCancelBtn" class="btn-press bg-slate-800 text-slate-200 font-bold py-3 rounded-2xl">لا، رجوع</button>
+        <button id="confirmOkBtn" class="btn-press bg-rose-600 text-white font-black py-3 rounded-2xl">نعم، متأكد</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة إعدادات الأثمنة والأنواع -->
+  <div id="settingsModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl p-5 max-w-md w-full max-h-[88vh] overflow-y-auto space-y-4" style="animation: slideUp 0.25s ease-out;">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-base font-black text-white">⚙️ تعديل الأثمنة والأنواع</h3>
+        <button id="closeSettingsBtn" class="btn-press bg-slate-800 text-slate-300 px-3.5 py-1.5 rounded-xl text-xs font-bold">إغلاق</button>
+      </div>
+
+      <div id="settingsList" class="space-y-2.5"></div>
+
+      <!-- إضافة نوع جديد -->
+      <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+        <div class="text-xs font-extrabold text-emerald-400">➕ زيادة نوع جديد (بحال ضفيرة، صقلي...)</div>
+        <div class="grid grid-cols-2 gap-2">
+          <input type="text" id="newCatName" placeholder="الاسم (ضفيرة)" class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-sm text-white outline-none" />
+          <input type="number" step="0.01" id="newCatPrice" placeholder="الثمن (درهم)" class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-sm text-white outline-none" />
+        </div>
+        <div class="flex gap-2">
+          <select id="newCatUnit" class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-sm text-white outline-none flex-1">
+            <option value="متر">بالمتر</option>
+            <option value="كيلو">بالكيلو</option>
+          </select>
+          <button id="addCatBtn" class="btn-press bg-emerald-500 text-slate-950 font-black px-5 py-2.5 rounded-xl text-sm">إضافة</button>
+        </div>
+      </div>
+
+      <!-- حفظ واسترجاع نسخة -->
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button id="exportBtn" class="btn-press bg-slate-800 border border-slate-700 text-sky-300 font-bold py-2.5 rounded-xl text-xs">⬇️ حفظ نسخة (Backup)</button>
+        <button id="importBtn" class="btn-press bg-slate-800 border border-slate-700 text-amber-300 font-bold py-2.5 rounded-xl text-xs">⬆️ استرجاع نسخة</button>
+        <input type="file" id="importFile" accept=".json" class="hidden" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CATS_KEY = "khiyata_simple_cats_v2";
+    const RECORDS_KEY = "khiyata_simple_records_v2";
+
+    const DEFAULT_CATS = [
+      { id: "jakar", name: "جاكار", icon: "🧶", price: 0.50, unit: "متر" },
+      { id: "72", name: "72", icon: "📏", price: 1.00, unit: "متر" },
+      { id: "tlaqi", name: "طلاقي", icon: "🪡", price: 0.50, unit: "متر" },
+      { id: "harir", name: "حرير", icon: "⚖️", price: 7.00, unit: "كيلو" },
+      { id: "mzalzal", name: "مزالزل", icon: "✨", price: 0.10, unit: "متر" }
+    ];
+
+    let categories = JSON.parse(localStorage.getItem(CATS_KEY)) || DEFAULT_CATS;
+    let records = JSON.parse(localStorage.getItem(RECORDS_KEY)) || [];
+    let selectedCatId = categories[0]?.id || "jakar";
+    let confirmCallback = null;
+
+    // عناصر الصفحة
+    const categoryGrid = document.getElementById("categoryGrid");
+    const selectedBadge = document.getElementById("selectedBadge");
+    const unitText = document.getElementById("unitText");
+    const inputUnitBadge = document.getElementById("inputUnitBadge");
+    const unitPriceDisplay = document.getElementById("unitPriceDisplay");
+    const qtyInput = document.getElementById("qtyInput");
+    const noteInput = document.getElementById("noteInput");
+    const liveMoney = document.getElementById("liveMoney");
+    const liveFranc = document.getElementById("liveFranc");
+    const grandTotalDh = document.getElementById("grandTotalDh");
+    const grandTotalFr = document.getElementById("grandTotalFr");
+    const summaryList = document.getElementById("summaryList");
+    const historyList = document.getElementById("historyList");
+
+    function saveData() {
+      localStorage.setItem(CATS_KEY, JSON.stringify(categories));
+      localStorage.setItem(RECORDS_KEY, JSON.stringify(records));
+    }
+
+    function showToast(text, isError = false) {
+      const toast = document.getElementById("toast");
+      const toastMsg = document.getElementById("toastMsg");
+      toastMsg.className = `${isError ? "bg-rose-500 text-white" : "bg-emerald-500 text-slate-950"} font-extrabold text-sm px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-2`;
+      toastMsg.innerHTML = `<span>${isError ? "⚠️" : "✅"}</span><span>${text}</span>`;
+      toast.classList.remove("opacity-0", "translate-y-4");
+      toast.classList.add("opacity-100", "translate-y-0");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-4");
+        toast.classList.remove("opacity-100", "translate-y-0");
+      }, 2200);
+    }
+
+    function openConfirm(title, desc, onConfirm) {
+      document.getElementById("confirmTitle").textContent = title;
+      document.getElementById("confirmDesc").textContent = desc;
+      confirmCallback = onConfirm;
+      const modal = document.getElementById("confirmModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeConfirm() {
+      const modal = document.getElementById("confirmModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      confirmCallback = null;
+    }
+
+    document.getElementById("confirmCancelBtn").addEventListener("click", closeConfirm);
+    document.getElementById("confirmOkBtn").addEventListener("click", () => {
+      if (confirmCallback) confirmCallback();
+      closeConfirm();
+    });
+
+    function getSelectedCategory() {
+      return categories.find(c => c.id === selectedCatId) || categories[0];
+    }
+
+    function renderCategoryButtons() {
+      if (!categories.some(c => c.id === selectedCatId)) {
+        selectedCatId = categories[0]?.id;
+      }
+      const activeCat = getSelectedCategory();
+
+      categoryGrid.innerHTML = categories.map(cat => {
+        const isSelected = cat.id === activeCat.id;
+        return `
+          <button
+            type="button"
+            onclick="selectCategory('${cat.id}')"
+            class="btn-press p-3 rounded-2xl border-2 text-center flex flex-col items-center justify-center gap-1 transition-all ${
+              isSelected
+                ? "bg-emerald-500/20 border-emerald-400 shadow-lg shadow-emerald-500/10 scale-[1.02]"
+                : "bg-slate-800/80 border-slate-700/80 hover:border-slate-600"
+            }"
+          >
+            <span class="text-2xl">${cat.icon || "🧵"}</span>
+            <span class="font-black text-sm ${isSelected ? "text-white" : "text-slate-200"}">${cat.name}</span>
+            <span class="text-[11px] font-bold ${isSelected ? "text-emerald-300" : "text-slate-400"}">${cat.price} د / ${cat.unit}</span>
+          </button>
+        `;
+      }).join("");
+
+      selectedBadge.textContent = activeCat.name;
+      unitText.textContent = activeCat.unit;
+      inputUnitBadge.textContent = activeCat.unit;
+      unitPriceDisplay.textContent = Number(activeCat.price).toFixed(2);
+      updateLiveCalc();
+    }
+
+    window.selectCategory = function(id) {
+      selectedCatId = id;
+      renderCategoryButtons();
+    };
+
+    window.addQuickQty = function(amount) {
+      const current = parseFloat(qtyInput.value) || 0;
+      qtyInput.value = (current + amount).toString();
+      updateLiveCalc();
+    };
+
+    window.clearQty = function() {
+      qtyInput.value = "";
+      updateLiveCalc();
+    };
+
+    function updateLiveCalc() {
+      const cat = getSelectedCategory();
+      const qty = parseFloat(qtyInput.value) || 0;
+      const total = qty * (cat ? cat.price : 0);
+      liveMoney.textContent = total.toFixed(2) + " درهم";
+      liveFranc.textContent = Math.round(total * 20).toLocaleString("fr-FR") + " فرنك";
+    }
+
+    qtyInput.addEventListener("input", updateLiveCalc);
+
+    // تسجيل العملية
+    document.getElementById("saveBtn").addEventListener("click", () => {
+      const cat = getSelectedCategory();
+      const qty = parseFloat(qtyInput.value);
+
+      if (!qty || qty <= 0) {
+        showToast("كتب شحال خدمتي أولاً!", true);
+        qtyInput.focus();
+        return;
+      }
+
+      const now = new Date();
+      const dateLabel = now.toLocaleDateString("fr-MA") + " • " + now.toLocaleTimeString("fr-MA", { hour: "2-digit", minute: "2-digit" });
+
+      records.unshift({
+        id: Date.now().toString(),
+        catId: cat.id,
+        catName: cat.name,
+        icon: cat.icon || "🧵",
+        unit: cat.unit,
+        qty: qty,
+        price: cat.price,
+        total: qty * cat.price,
+        note: noteInput.value.trim(),
+        date: dateLabel
+      });
+
+      saveData();
+      qtyInput.value = "";
+      noteInput.value = "";
+      updateLiveCalc();
+      renderDashboard();
+      showToast(`تسجلات ${qty} ${cat.unit} (${cat.name})`);
+    });
+
+    // حذف عملية واحدة
+    window.deleteRecord = function(id) {
+      openConfirm("حذف العملية", "واش متأكد بغيتي تمسح هاد التسجيل؟", () => {
+        records = records.filter(r => r.id !== id);
+        saveData();
+        renderDashboard();
+        showToast("تم الحذف");
+      });
+    };
+
+    // تصفير الكل
+    document.getElementById("askClearAllBtn").addEventListener("click", () => {
+      if (records.length === 0) {
+        showToast("الحساب أصلاً خاوي", true);
+        return;
+      }
+      openConfirm("تصفير الحساب", "واش تخلصتي من عند الباترون وبغيتي تمسح جميع العمليات وتبدا حساب جديد؟", () => {
+        records = [];
+        saveData();
+        renderDashboard();
+        showToast("تم تصفير الحساب بنجاح");
+      });
+    });
+
+    function renderDashboard() {
+      let totalAll = 0;
+
+      // ملخص كل نوع
+      summaryList.innerHTML = categories.map(cat => {
+        const catItems = records.filter(r => r.catId === cat.id);
+        const sumQty = catItems.reduce((acc, r) => acc + r.qty, 0);
+        const sumMoney = catItems.reduce((acc, r) => acc + r.total, 0);
+        totalAll += sumMoney;
+
+        return `
+          <div class="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-3.5 flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-extrabold text-sm text-white">${cat.icon || "🧵"} ${cat.name}</span>
+              <span class="text-[11px] text-slate-400">${cat.price} د</span>
+            </div>
+            <div class="text-xs text-slate-300">الخدمة: <strong class="text-sky-300">${sumQty}</strong> ${cat.unit}</div>
+            <div class="text-base font-black text-emerald-400 mt-1">${sumMoney.toFixed(2)} درهم</div>
+          </div>
+        `;
+      }).join("");
+
+      grandTotalDh.innerHTML = `${totalAll.toFixed(2)} <span class="text-lg font-bold text-emerald-400">درهم</span>`;
+      grandTotalFr.textContent = `${Math.round(totalAll * 20).toLocaleString("fr-FR")} فرنك`;
+
+      // سجل العمليات
+      if (records.length === 0) {
+        historyList.innerHTML = `
+          <div class="text-center py-8 text-slate-500 text-sm">
+            مازال ما تسجلات حتى خدمة اليوم 👆
+          </div>
+        `;
+        return;
+      }
+
+      historyList.innerHTML = records.map(rec => `
+        <div class="animate-pop bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-slate-800 flex items-center justify-center text-xl shrink-0">
+              ${rec.icon}
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-black text-white text-sm">${rec.catName}</span>
+                <span class="text-xs font-bold text-sky-300 bg-sky-500/10 px-2 py-0.5 rounded-lg">${rec.qty} ${rec.unit}</span>
+              </div>
+              <div class="text-xs text-slate-400 mt-0.5">${rec.date}</div>
+              ${rec.note ? `<div class="text-xs text-amber-300/90 mt-0.5">📝 ${rec.note}</div>` : ""}
+            </div>
+          </div>
+
+          <div class="text-left shrink-0 flex flex-col items-end gap-1.5">
+            <span class="font-black text-emerald-400 text-sm">${rec.total.toFixed(2)} د</span>
+            <button onclick="deleteRecord('${rec.id}')" class="btn-press text-[11px] text-rose-400 hover:text-rose-300 bg-rose-500/10 px-2.5 py-1 rounded-lg">حذف</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // إعدادات الأثمنة والأنواع
+    const settingsModal = document.getElementById("settingsModal");
+    const settingsList = document.getElementById("settingsList");
+
+    function renderSettings() {
+      settingsList.innerHTML = categories.map((cat, index) => `
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 flex items-center gap-2">
+          <span class="text-xl">${cat.icon || "🧵"}</span>
+          <input type="text" value="${cat.name}" onchange="editCat(${index}, 'name', this.value)" class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-sm font-bold text-white w-24 outline-none" />
+          <input type="number" step="0.01" value="${cat.price}" onchange="editCat(${index}, 'price', parseFloat(this.value))" class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-sm font-bold text-amber-400 w-20 text-center outline-none" />
+          <span class="text-xs text-slate-400 flex-1">د/${cat.unit}</span>
+          <button onclick="removeCat(${index})" class="btn-press bg-rose-500/15 text-rose-400 px-2.5 py-2 rounded-xl text-xs font-bold">✕</button>
+        </div>
+      `).join("");
+    }
+
+    window.editCat = function(index, key, value) {
+      if (!value && value !== 0) return;
+      categories[index][key] = value;
+      saveData();
+      renderCategoryButtons();
+      renderDashboard();
+      showToast("تم تحديث الثمن");
+    };
+
+    window.removeCat = function(index) {
+      if (categories.length <= 1) {
+        showToast("خاص يبقى نوع واحد على الأقل", true);
+        return;
+      }
+      categories.splice(index, 1);
+      saveData();
+      renderSettings();
+      renderCategoryButtons();
+      renderDashboard();
+    };
+
+    document.getElementById("addCatBtn").addEventListener("click", () => {
+      const name = document.getElementById("newCatName").value.trim();
+      const price = parseFloat(document.getElementById("newCatPrice").value);
+      const unit = document.getElementById("newCatUnit").value;
+
+      if (!name || isNaN(price) || price < 0) {
+        showToast("كتب الاسم والثمن مزيان", true);
+        return;
+      }
+
+      categories.push({
+        id: "cat_" + Date.now(),
+        name,
+        icon: unit === "كيلو" ? "⚖️" : "🧵",
+        price,
+        unit
+      });
+
+      document.getElementById("newCatName").value = "";
+      document.getElementById("newCatPrice").value = "";
+      saveData();
+      renderSettings();
+      renderCategoryButtons();
+      renderDashboard();
+      showToast("تمت إضافة النوع الجديد");
+    });
+
+    document.getElementById("openSettingsBtn").addEventListener("click", () => {
+      renderSettings();
+      settingsModal.classList.remove("hidden");
+      settingsModal.classList.add("flex");
+    });
+
+    document.getElementById("closeSettingsBtn").addEventListener("click", () => {
+      settingsModal.classList.add("hidden");
+      settingsModal.classList.remove("flex");
+    });
+
+    // حفظ واسترجاع نسخة احتياطية
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify({ categories, records }, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `khiyata-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("تم تحميل النسخة الاحتياطية");
+    });
+
+    const importFile = document.getElementById("importFile");
+    document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+    importFile.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (Array.isArray(data.categories) && Array.isArray(data.records)) {
+            categories = data.categories;
+            records = data.records;
+            saveData();
+            renderCategoryButtons();
+            renderDashboard();
+            showToast("تم استرجاع الحساب بنجاح");
+          } else {
+            showToast("ملف غير صالح", true);
+          }
+        } catch {
+          showToast("خطأ في قراءة الملف", true);
+        }
+      };
+      reader.readAsText(file);
+      importFile.value = "";
+    });
+
+    // تشغيل التطبيق
+    renderCategoryButtons();
+    renderDashboard();
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch((error) => {
+        console.error("تعذر تسجيل خدمة العمل دون إنترنت:", error);
+        showToast("تعذر إعداد التشغيل دون إنترنت", true);
+      });
+    } else {
+      console.warn("خدمة العمل دون إنترنت غير متاحة على هذا الرابط.");
+      showToast("يلزم فتح التطبيق عبر رابط HTTPS لتفعيل العمل دون إنترنت", true);
+    }
+  </script>
+</body>
+</html>
